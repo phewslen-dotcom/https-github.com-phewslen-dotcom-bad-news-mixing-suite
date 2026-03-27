@@ -1,0 +1,285 @@
+# ============================================================
+# B.N.A. ARCHITECT STUDIO — GitHub Actions CI/CD
+# .github/workflows/build.yml
+# ============================================================
+# Triggers:
+#   - Push to main      -> builds debug APK
+#   - Push to release/* -> builds signed release APK + AAB
+#   - Pull Request      -> runs lint + unit tests
+#
+# Artifacts:
+#   - app-debug.apk         (every push to main)
+#   - app-release.apk       (release branch)
+#   - app-release.aab       (release branch, Play Store ready)
+# ============================================================
+
+name: B.N.A. Studio Build Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - "release/*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:   # Allow manual trigger from GitHub UI
+
+# Cancel in-progress runs on new push to same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Java version must match build.gradle compileOptions
+  JAVA_VERSION: "17"
+  NODE_VERSION: "20"
+  ANDROID_COMPILE_SDK: "34"
+  ANDROID_TARGET_SDK:  "34"
+  ANDROID_MIN_SDK:     "26"
+
+jobs:
+
+  # ──────────────────────────────────────────────────────
+  # JOB 1: LINT + UNIT TESTS
+  # Runs on every PR and push
+  # ──────────────────────────────────────────────────────
+  lint-and-test:
+    name: Lint + Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version:   ${{ env.JAVA_VERSION }}
+          distribution:   "temurin"
+          cache:          "gradle"
+
+      - name: Sync Capacitor web assets
+        run: npx cap sync android
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles("**/*.gradle*", "**/gradle-wrapper.properties") }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for Gradle
+        run: chmod +x android/gradlew
+
+      - name: Run Android Lint
+        run: cd android && ./gradlew lint
+
+      - name: Run Unit Tests
+        run: cd android && ./gradlew test
+
+      - name: Upload Lint Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: android/app/build/reports/lint-results-debug.html
+          retention-days: 7
+
+  # ──────────────────────────────────────────────────────
+  # JOB 2: DEBUG APK BUILD
+  # Runs on push to main
+  # ──────────────────────────────────────────────────────
+  build-debug:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    if: github.ref == "refs/heads/main"
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version:   ${{ env.JAVA_VERSION }}
+          distribution:   "temurin"
+          cache:          "gradle"
+
+      - name: Sync Capacitor web assets
+        run: npx cap sync android
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles("**/*.gradle*", "**/gradle-wrapper.properties") }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for Gradle
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Rename APK with version + commit SHA
+        run: |
+          VERSION=$(grep versionName android/app/build.gradle | head -1 | tr -d " '" | cut -d= -f2)
+          SHA=${{ github.sha }}
+          mv android/app/build/outputs/apk/debug/app-debug.apk \
+             android/app/build/outputs/apk/debug/BNA_Studio_v${VERSION}_${SHA:0:7}_debug.apk
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BNA-Studio-Debug-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Comment APK link on commit
+        if: github.event_name == "push"
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.repos.createCommitComment({
+              owner:      context.repo.owner,
+              repo:       context.repo.repo,
+              commit_sha: context.sha,
+              body:       "B.N.A. Debug APK built successfully. Download from Actions > Artifacts."
+            })
+
+  # ──────────────────────────────────────────────────────
+  # JOB 3: SIGNED RELEASE APK + AAB
+  # Runs only on release/* branches
+  # Requires secrets configured in GitHub repo settings
+  # ──────────────────────────────────────────────────────
+  build-release:
+    name: Build Signed Release APK + AAB
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    if: startsWith(github.ref, "refs/heads/release/")
+    environment: production
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version:   ${{ env.JAVA_VERSION }}
+          distribution:   "temurin"
+          cache:          "gradle"
+
+      - name: Sync Capacitor web assets
+        run: npx cap sync android
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles("**/*.gradle*") }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for Gradle
+        run: chmod +x android/gradlew
+
+      # Decode the base64 keystore stored as a GitHub secret
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.BNA_KEYSTORE_BASE64 }}" | base64 --decode > android/app/bna_release.jks
+
+      - name: Build Signed Release APK
+        run: cd android && ./gradlew assembleRelease
+        env:
+          BNA_KEYSTORE_PATH: ${{ github.workspace }}/android/app/bna_release.jks
+          BNA_KEYSTORE_PASS: ${{ secrets.BNA_KEYSTORE_PASS }}
+          BNA_KEY_ALIAS:     ${{ secrets.BNA_KEY_ALIAS }}
+          BNA_KEY_PASS:      ${{ secrets.BNA_KEY_PASS }}
+
+      - name: Build Signed Release AAB (Play Store)
+        run: cd android && ./gradlew bundleRelease
+        env:
+          BNA_KEYSTORE_PATH: ${{ github.workspace }}/android/app/bna_release.jks
+          BNA_KEYSTORE_PASS: ${{ secrets.BNA_KEYSTORE_PASS }}
+          BNA_KEY_ALIAS:     ${{ secrets.BNA_KEY_ALIAS }}
+          BNA_KEY_PASS:      ${{ secrets.BNA_KEY_PASS }}
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BNA-Studio-Release-APK
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload Release AAB (Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BNA-Studio-Release-AAB
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      # Auto-create a GitHub Release with APK + AAB attached
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name:     "B.N.A. Studio ${{ github.ref_name }}"
+          draft:    false
+          prerelease: false
+          files: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          body: |
+            ## B.N.A. ARCHITECT STUDIO
+            **Version:** ${{ github.ref_name }}
+            **Build:** ${{ github.sha }}
+
+            ### Whats Included
+            - `app-release.apk` — Install directly on Android
+            - `app-release.aab` — Upload to Google Play Store
+
+            ### Modules Active
+            - Ghost Buffer (30s shadow recording)
+            - Neural Deconstructor (4-stream TF.js)
+            - Neural Bleed / Critical Melt
+            - L-System Bio Growth HUD
+            - Harmonic Pollen Granular Synth
+            - Overgrowth Manager (UI Encroachment)
+            - Bio-Electric Bridge (Heart Rate)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

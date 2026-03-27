@@ -1,0 +1,38 @@
+/**
+ * ============================================================
+ * B.N.A. ARCHITECT STUDIO — settings.gradle
+ * ============================================================
+ */
+
+// Project name
+rootProject.name = 'BNAArchitectStudio'
+
+// Include app module
+include ':app'
+
+// ── Capacitor Plugin Modules ──────────────────────────────
+// Capacitor generates these after: npx cap sync android
+// They are auto-included via capacitor.settings.gradle
+// If the file exists, apply it:
+File capacitorSettingsFile = new File(rootDir, '../node_modules/@capacitor/android/capacitor/capacitor.settings.gradle')
+if (capacitorSettingsFile.exists()) {
+    apply from: capacitorSettingsFile
+}
+
+// ── Plugin repositories (Gradle 7+ requires this here) ────
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+}

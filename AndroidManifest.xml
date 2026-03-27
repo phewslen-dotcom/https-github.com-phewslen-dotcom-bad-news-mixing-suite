@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================
+  B.N.A. ARCHITECT STUDIO — AndroidManifest.xml
+  App ID : com.bna.architect.app
+  Version: 1.9.0 (Symbiosis Build)
+  Target : Android 13+ (API 33) | Min: Android 8 (API 26)
+  ============================================================
+-->
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.bna.architect.app">
+
+    <!-- ══════════════════════════════════════════════════
+         NETWORK & INTERNET
+         Required: Backend upload, TF.js model fetch,
+                   WaveSurfer CDN, Tailwind CDN
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+
+    <!-- ══════════════════════════════════════════════════
+         AUDIO — Sub-Zero Bass, Ghost Buffer, Pollen Synth
+         RECORD_AUDIO : Microphone input for live sessions
+         MODIFY_AUDIO  : Controls media volume routing
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- ══════════════════════════════════════════════════
+         NFC — Kinetic Gear Handshake (Months 04-09)
+         Sleeve-to-Studio tap, Neural Trigger patch,
+         Ghost Buffer double-tap recall
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
+
+    <!-- ══════════════════════════════════════════════════
+         BLUETOOTH — Symbiote Suit Bio-Bridge (Month 09)
+         Heart rate sensor via Bluetooth LE (BLE)
+         BLUETOOTH_SCAN    : Discover BLE devices
+         BLUETOOTH_CONNECT : Connect to Symbiote Suit
+         BLUETOOTH_ADMIN   : Manage BT settings
+    ══════════════════════════════════════════════════ -->
+    <!-- Android 12+ (API 31+) -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_CONNECT"
+        tools:targetApi="s" />
+    <!-- Android 11 and below -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+
+    <!-- ══════════════════════════════════════════════════
+         VIBRATION — Command-V1 Haptic Sync
+         Root-Lock Vest haptic feedback pulses
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- ══════════════════════════════════════════════════
+         STORAGE — Alpha Wave Vault, Production Pack
+         READ/WRITE for saving .wav files and ZIP exports
+         (Android 13+ uses granular media permissions)
+    ══════════════════════════════════════════════════ -->
+    <!-- Android 12 and below -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <!-- Android 13+ granular audio access -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"
+        tools:targetApi="tiramisu" />
+
+    <!-- ══════════════════════════════════════════════════
+         FOREGROUND SERVICE — Ghost Buffer Shadow Record
+         Keeps the 30s rolling buffer alive when app
+         is backgrounded. Required for Month 05+
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"
+        tools:targetApi="34" />
+
+    <!-- ══════════════════════════════════════════════════
+         WAKE LOCK — Prevent CPU sleep during Neural Bleed
+         Keeps processor awake during high-load Overclock
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- ══════════════════════════════════════════════════
+         CAMERA — QR/NFC Tag scanning (optional)
+         Used for Founder Blueprint Code scanning
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <!-- ══════════════════════════════════════════════════
+         NOTIFICATIONS — Review Room alerts
+         Alpha Wave upload confirmations, Melt warnings
+    ══════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"
+        tools:targetApi="tiramisu" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- ══════════════════════════════════════════════════
+         HARDWARE FEATURES (non-required)
+    ══════════════════════════════════════════════════ -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.sensor.accelerometer"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.sensor.gyroscope"
+        android:required="false" />
+
+    <!-- ══════════════════════════════════════════════════
+         APPLICATION BLOCK
+    ══════════════════════════════════════════════════ -->
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="28">
+
+        <!-- ── MAIN ACTIVITY (Capacitor Bridge) ── -->
+        <activity
+            android:name="com.bna.architect.app.MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:windowSoftInputMode="adjustResize">
+
+            <!-- App Launcher -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Deep Link: bna://architect -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bna" android:host="architect" />
+            </intent-filter>
+
+            <!-- NFC Tag Discovery — Kinetic Gear Sleeve Tap -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/com.bna.architect.app" />
+            </intent-filter>
+
+            <!-- NFC Tag Tech Discovery — NTAG424 DNA (Month 05 Vest) -->
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/nfc_tech_filter" />
+
+        </activity>
+
+        <!-- ── GHOST BUFFER FOREGROUND SERVICE ──
+             Keeps the 30-second rolling buffer alive
+             when the app moves to the background     -->
+        <service
+            android:name="com.bna.architect.app.GhostBufferService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- ── BOOT RECEIVER ──
+             Restarts Ghost Buffer on device reboot   -->
+        <receiver
+            android:name="com.bna.architect.app.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ── CAPACITOR PLUGINS ── -->
+        <meta-data
+            android:name="com.getcapacitor.plugin.filechooser.ENABLE"
+            android:value="true" />
+
+        <!-- ── FILE PROVIDER (for sharing Alpha Wave exports) ── -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+
+</manifest>

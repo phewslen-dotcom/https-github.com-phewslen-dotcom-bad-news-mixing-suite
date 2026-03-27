@@ -1,0 +1,22 @@
+/** B.N.A. ARCHITECT UI: THERMAL PULSE [v1.6] **/
+:root {
+  --melt-factor: 0; --void-black: #050505;
+  --infrared-ember: #8B0000; --scorch-orange: #FF4500;
+  --sulfur-yellow: #FFD700; --vine-thickness: 1px;
+  --hud-opacity: 1; --bio-glow: rgba(173,255,47,0.2);
+}
+.architect-bg { background: var(--void-black); transition: background 0.8s ease-in-out; position: relative; overflow: hidden; }
+.architect-bg.critical-melt::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(255,69,0,calc(var(--melt-factor)*0.4)) 0%, transparent 70%); animation: thermal-throb 3s infinite alternate ease-in-out; pointer-events: none; }
+@keyframes thermal-throb {
+  0%   { opacity: 0.3; transform: scale(1);    filter: contrast(100%); }
+  50%  { opacity: 0.7; transform: scale(1.05); filter: contrast(150%) brightness(1.2); }
+  100% { opacity: 0.4; transform: scale(0.98); filter: contrast(120%); }
+}
+.scorch-text { color: var(--scorch-orange); text-shadow: 0 0 5px var(--infrared-ember); transition: all 0.3s ease; }
+.scorch-text.overclocked { animation: text-flicker 0.1s infinite; color: var(--sulfur-yellow); }
+@keyframes text-flicker {
+  0%   { opacity: 0.8; transform: skewX(-1deg); }
+  50%  { opacity: 1;   transform: skewX(2deg); }
+  100% { opacity: 0.9; transform: skewX(0deg); }
+}
+.bna-control { opacity: var(--hud-opacity); transition: opacity 0.5s, filter 0.5s; }

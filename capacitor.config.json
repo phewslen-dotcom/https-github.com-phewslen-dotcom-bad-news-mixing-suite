@@ -1,0 +1,13 @@
+{
+  "appId": "com.bna.architect.app",
+  "appName": "B.N.A. Studio",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

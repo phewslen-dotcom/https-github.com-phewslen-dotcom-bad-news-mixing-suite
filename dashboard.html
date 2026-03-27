@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>B.N.A. COMMAND | PROJECT DASHBOARD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/wavesurfer.js@7"></script>
+  <style>
+    :root { --bna-black:#050505; --golden-hour:#FFB347; --cyan-pulse:#00F2FF; --infra-red:#FF4500; }
+    body { background-color:var(--bna-black); color:#e5e5e5; font-family:'Courier New',monospace; }
+    .bna-border { border:1px solid #1a1a1a; }
+    .glow-cyan:hover { box-shadow:0 0 15px var(--cyan-pulse); border-color:var(--cyan-pulse); }
+    .thermal-bg { background:linear-gradient(180deg,#1a0800 0%,#050505 100%); }
+  </style>
+</head>
+<body class="p-8">
+  <header class="flex justify-between items-center mb-12 bna-border p-6 bg-zinc-900/50 backdrop-blur-md">
+    <div>
+      <h1 class="text-2xl font-black tracking-widest text-[var(--golden-hour)]">B.N.A. COMMAND</h1>
+      <p class="text-[10px] uppercase tracking-tighter text-zinc-500">Project: Alpha Wave | Ingest Active</p>
+    </div>
+    <div class="flex gap-8 text-right">
+      <div><p class="text-[10px] text-zinc-500">ACTIVE FOUNDERS</p><p class="text-xl font-bold text-[var(--cyan-pulse)]" id="founder-count">-- / 100</p></div>
+      <div><p class="text-[10px] text-zinc-500">VAULT LOAD</p><p class="text-xl font-bold text-[var(--infra-red)]">12.4 GB</p></div>
+    </div>
+  </header>
+  <div class="grid grid-cols-12 gap-6">
+    <section class="col-span-8">
+      <h2 class="text-xs font-bold mb-4 uppercase tracking-widest text-zinc-400">// RECENT ALPHA WAVES</h2>
+      <div id="wave-feed"></div>
+    </section>
+    <aside class="col-span-4 space-y-6">
+      <div class="bna-border p-6 thermal-bg">
+        <h3 class="text-xs font-bold mb-4 text-[var(--infra-red)]">THERMAL ACTIVITY MAP</h3>
+        <div class="h-32 w-full bg-zinc-800/50 relative overflow-hidden">
+          <div class="absolute inset-0 flex items-end gap-1 px-2">
+            <div class="flex-1 bg-orange-900 h-1/4"></div>
+            <div class="flex-1 bg-orange-700 h-2/4"></div>
+            <div class="flex-1 bg-orange-500 h-3/4"></div>
+            <div class="flex-1 bg-red-600 h-full"></div>
+            <div class="flex-1 bg-orange-400 h-2/4"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bna-border p-6 bg-zinc-900/20">
+        <h3 class="text-xs font-bold mb-4 text-[var(--golden-hour)]">FOUNDER LEADERBOARD</h3>
+        <ul class="text-[10px] space-y-3" id="leaderboard">
+          <li class="flex justify-between border-b border-zinc-800 pb-1"><span>FOUNDER_001</span><span class="text-[var(--cyan-pulse)]">42 FORGES</span></li>
+          <li class="flex justify-between border-b border-zinc-800 pb-1"><span>FOUNDER_054</span><span class="text-[var(--cyan-pulse)]">29 FORGES</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+  <script>
+    console.log('B.N.A. COMMAND: DASHBOARD INITIALIZED.');
+    const createWaveformRow = (waveId, founder, thermal) => {
+      const row = document.createElement('div');
+      row.className = 'bna-border p-6 mb-4 bg-zinc-900/40 hover:bg-zinc-900 transition-all glow-cyan group';
+      const waveColor = thermal > 70 ? '#FF4500' : '#00F2FF';
+      const safeId = waveId.replace(/\./g,'');
+      row.innerHTML = '<div class="flex justify-between items-center mb-4"><div><p class="text-xs font-black tracking-widest text-zinc-300">'+waveId+'</p><p class="text-[9px] text-zinc-500 uppercase tracking-tighter">FOUNDER: '+founder+' | STRESS: '+thermal+'%</p></div><div class="flex gap-2"><button class="play-btn px-4 py-1 text-[10px] bg-zinc-800 border border-zinc-700 text-white">PLAY / PAUSE</button><button onclick="tagMaster(\'' + waveId + '\')" class="px-4 py-1 text-[10px] bg-yellow-400 text-black font-bold">TAG FOR MASTER</button></div></div><div id="waveform-'+safeId+'" class="h-16 w-full opacity-60 group-hover:opacity-100 transition-opacity"></div>';
+      document.getElementById('wave-feed').prepend(row);
+      const ws = WaveSurfer.create({ container:'#waveform-'+safeId, waveColor:'#333', progressColor:waveColor, cursorColor:'#fff', barWidth:2, barGap:3, height:60, normalize:true });
+      ws.load('/vault/alpha_waves/'+founder+'/'+waveId);
+      row.querySelector('.play-btn').onclick = () => ws.playPause();
+    };
+    function tagMaster(waveId) {
+      fetch('/api/review-room/tag', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ waveId, status:'TAGGED_FOR_MASTER' }) }).catch(()=>{});
+      alert('Alpha Wave tagged for Master Forge.');
+    }
+    createWaveformRow('ALPHA_WAVE_1711584000.wav','FOUNDER_023',88);
+  </script>
+</body>
+</html>

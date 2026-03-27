@@ -1,0 +1,67 @@
+/**
+ * ============================================================
+ * B.N.A. ARCHITECT STUDIO — build.gradle (Project Root)
+ * Project-Level Gradle Config v1.9 [SYMBIOSIS]
+ * ============================================================
+ */
+
+buildscript {
+
+    ext {
+        // ── Core version pins ─────────────────────────────
+        capacitor_version       = '5.7.0'
+        kotlin_version          = '1.9.22'
+        gradle_plugin_version   = '8.2.2'
+
+        // ── AndroidX version pins ─────────────────────────
+        core_version            = '1.12.0'
+        appcompat_version       = '1.6.1'
+        lifecycle_version       = '2.7.0'
+        material_version        = '1.11.0'
+        work_version            = '2.9.0'
+
+        // ── Network & Data ────────────────────────────────
+        okhttp_version          = '4.12.0'
+        gson_version            = '2.10.1'
+
+        // ── Audio & BLE ───────────────────────────────────
+        nordic_ble_version      = '2.7.2'
+        oboe_version            = '1.8.0'
+    }
+
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    dependencies {
+        // Android Gradle Plugin (AGP)
+        classpath "com.android.tools.build:gradle:${gradle_plugin_version}"
+
+        // Kotlin Gradle Plugin (used by Capacitor internals)
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlin_version}"
+
+        // Google Services (optional: for Firebase crash reporting)
+        // classpath 'com.google.gms:google-services:4.4.0'
+    }
+}
+
+// ── All Projects: Shared Repository Config ─────────────────
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+
+        // Nordic BLE library
+        maven { url 'https://jitpack.io' }
+
+        // Capacitor plugins (if using custom plugin builds)
+        maven { url "${project.rootDir}/../node_modules/@capacitor/android/capacitor/build/outputs/aar" }
+    }
+}
+
+// ── Clean Task ─────────────────────────────────────────────
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

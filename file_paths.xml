@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  B.N.A. FileProvider Paths
+  Allows sharing of Alpha Wave .wav files and
+  Production Pack .zip exports with other apps
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Internal app storage (vault/alpha_waves) -->
+    <files-path
+        name="internal_files"
+        path="." />
+
+    <!-- External cache (temp exports) -->
+    <external-cache-path
+        name="external_cache"
+        path="." />
+
+    <!-- External storage (production ZIP exports) -->
+    <external-path
+        name="external_files"
+        path="BNA_Studio/production/" />
+
+    <!-- Downloads folder (for shared Alpha Waves) -->
+    <external-path
+        name="downloads"
+        path="Download/" />
+
+</paths>

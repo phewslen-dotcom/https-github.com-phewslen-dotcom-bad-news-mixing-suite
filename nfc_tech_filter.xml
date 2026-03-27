@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  B.N.A. NFC Tech Filter
+  Defines which NFC chip types the app handles:
+  - NfcA  : Standard ISO 14443-3A (most tags)
+  - NfcB  : ISO 14443-3B
+  - NfcF  : JIS 6319-4 (FeliCa)
+  - IsoDep: ISO 14443-4 (NTAG424 DNA used in Month 05 Vest)
+  - Ndef  : NDEF formatted tags (Kinetic Sleeve patch)
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <tech-list>
+        <tech>android.nfc.tech.NfcA</tech>
+        <tech>android.nfc.tech.Ndef</tech>
+    </tech-list>
+    <tech-list>
+        <tech>android.nfc.tech.NfcB</tech>
+        <tech>android.nfc.tech.Ndef</tech>
+    </tech-list>
+    <tech-list>
+        <tech>android.nfc.tech.NfcF</tech>
+    </tech-list>
+    <tech-list>
+        <!-- NTAG424 DNA — Month 05 Neural Trigger Shoulder Patch -->
+        <tech>android.nfc.tech.IsoDep</tech>
+        <tech>android.nfc.tech.NfcA</tech>
+    </tech-list>
+    <tech-list>
+        <tech>android.nfc.tech.MifareClassic</tech>
+        <tech>android.nfc.tech.Ndef</tech>
+    </tech-list>
+    <tech-list>
+        <tech>android.nfc.tech.MifareUltralight</tech>
+        <tech>android.nfc.tech.Ndef</tech>
+    </tech-list>
+</resources>

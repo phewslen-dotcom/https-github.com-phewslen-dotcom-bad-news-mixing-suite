@@ -1,0 +1,236 @@
+# ============================================================
+# B.N.A. ARCHITECT STUDIO — Google Play Auto-Deploy
+# .github/workflows/google-play-release.yml
+# ============================================================
+# Triggers:
+#   - GitHub Release published  -> uploads AAB to Play Store
+#   - Manual workflow_dispatch  -> choose track + deploy
+#
+# Play Store Tracks:
+#   internal  -> Internal Testing (Founders 001-100)
+#   alpha     -> Closed Testing (Evolution Tier)
+#   beta      -> Open Testing (B.N.A. Community)
+#   production -> Live on Play Store
+#
+# Required Secrets (GitHub repo Settings > Secrets > Actions):
+#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON  - Service account JSON key
+#   BNA_KEYSTORE_BASE64               - Base64-encoded .jks file
+#   BNA_KEYSTORE_PASS                 - Keystore password
+#   BNA_KEY_ALIAS                     - Key alias
+#   BNA_KEY_PASS                      - Key password
+# ============================================================
+
+name: B.N.A. Google Play Deploy
+
+on:
+  # Auto-trigger when a GitHub Release is published
+  release:
+    types: [published]
+
+  # Manual trigger with track selection
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Play Store track to deploy to"
+        required: true
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      rollout_percentage:
+        description: "Rollout percentage (production only, 0-100)"
+        required: false
+        default: "10"
+      release_notes:
+        description: "Release notes (shown on Play Store)"
+        required: false
+        default: "B.N.A. Studio update — new features and improvements."
+
+env:
+  JAVA_VERSION: "17"
+  NODE_VERSION: "20"
+  # Default to internal track for release events
+  DEPLOY_TRACK: ${{ github.event.inputs.track || "internal" }}
+  ROLLOUT_PCT:  ${{ github.event.inputs.rollout_percentage || "10" }}
+
+jobs:
+
+  # ──────────────────────────────────────────────────────
+  # JOB 1: BUILD SIGNED AAB
+  # ──────────────────────────────────────────────────────
+  build-signed-aab:
+    name: Build Signed AAB
+    runs-on: ubuntu-latest
+    outputs:
+      aab_path:    ${{ steps.locate_aab.outputs.aab_path }}
+      version_name: ${{ steps.get_version.outputs.version_name }}
+      version_code: ${{ steps.get_version.outputs.version_code }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version:  ${{ env.JAVA_VERSION }}
+          distribution:  "temurin"
+          cache:         "gradle"
+
+      - name: Sync Capacitor web assets
+        run: npx cap sync android
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles("**/*.gradle*") }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Grant Gradle execute permission
+        run: chmod +x android/gradlew
+
+      - name: Decode Keystore from secret
+        run: |
+          echo "${{ secrets.BNA_KEYSTORE_BASE64 }}" | base64 --decode \
+            > android/app/bna_release.jks
+          echo "Keystore decoded successfully."
+
+      - name: Extract version info from build.gradle
+        id: get_version
+        run: |
+          VERSION_NAME=$(grep "versionName" android/app/build.gradle \
+            | head -1 | sed "s/.*versionName[[:space:]]*//;s/['" ]//g")
+          VERSION_CODE=$(grep "versionCode" android/app/build.gradle \
+            | head -1 | sed "s/.*versionCode[[:space:]]*//;s/['" ]//g")
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
+          echo "B.N.A. Version: $VERSION_NAME ($VERSION_CODE)"
+
+      - name: Build Signed Release AAB
+        run: cd android && ./gradlew bundleRelease
+        env:
+          BNA_KEYSTORE_PATH: ${{ github.workspace }}/android/app/bna_release.jks
+          BNA_KEYSTORE_PASS: ${{ secrets.BNA_KEYSTORE_PASS }}
+          BNA_KEY_ALIAS:     ${{ secrets.BNA_KEY_ALIAS }}
+          BNA_KEY_PASS:      ${{ secrets.BNA_KEY_PASS }}
+
+      - name: Locate AAB file
+        id: locate_aab
+        run: |
+          AAB=$(find android/app/build/outputs/bundle/release -name "*.aab" | head -1)
+          echo "aab_path=$AAB" >> $GITHUB_OUTPUT
+          echo "AAB located: $AAB"
+
+      - name: Upload AAB as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BNA-Studio-Release-AAB
+          path: ${{ steps.locate_aab.outputs.aab_path }}
+          retention-days: 30
+
+  # ──────────────────────────────────────────────────────
+  # JOB 2: UPLOAD TO GOOGLE PLAY
+  # ──────────────────────────────────────────────────────
+  deploy-to-play-store:
+    name: Deploy to Play Store (${{ needs.build-signed-aab.outputs.version_name }})
+    runs-on: ubuntu-latest
+    needs: build-signed-aab
+    environment:
+      name: ${{ github.event.inputs.track || "internal" }}
+      url: https://play.google.com/store/apps/details?id=com.bna.architect.app
+
+    steps:
+      - name: Download AAB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: BNA-Studio-Release-AAB
+          path: ./release
+
+      - name: Prepare release notes
+        id: release_notes
+        run: |
+          mkdir -p release_notes
+          # Use workflow input or generate from Git tag
+          NOTES="${{ github.event.inputs.release_notes }}"
+          if [ -z "$NOTES" ]; then
+            NOTES="B.N.A. Studio v${{ needs.build-signed-aab.outputs.version_name }} — Architect Update."
+          fi
+          # Write English release notes (Play Store requires en-US)
+          echo "$NOTES" > release_notes/en-US.txt
+          echo "Release notes written."
+
+      # Core upload action: r2customs/google-play-upload
+      - name: Upload AAB to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName:                 com.bna.architect.app
+          releaseFiles:                ./release/*.aab
+          track:                       ${{ env.DEPLOY_TRACK }}
+          status:                      completed
+          userFraction:                ${{ env.ROLLOUT_PCT == "100" && "1.0" || format("0.{0}", env.ROLLOUT_PCT) }}
+          whatsNewDirectory:           release_notes/
+          mappingFile:                 android/app/build/outputs/mapping/release/mapping.txt
+
+      - name: Notify Slack on success
+        if: success() && env.SLACK_WEBHOOK != ""
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" -H "Content-Type: application/json" -d "{
+            \"text\": \"B.N.A. Studio v${{ needs.build-signed-aab.outputs.version_name }} deployed to *${{ env.DEPLOY_TRACK }}* track on Play Store. The Architect is live.\"
+          }"
+
+      - name: Post deployment summary
+        run: |
+          echo "## B.N.A. Play Store Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| App ID | com.bna.architect.app |" >> $GITHUB_STEP_SUMMARY
+          echo "| Version | ${{ needs.build-signed-aab.outputs.version_name }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Version Code | ${{ needs.build-signed-aab.outputs.version_code }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Track | ${{ env.DEPLOY_TRACK }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Rollout | ${{ env.ROLLOUT_PCT }}% |" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | Deployed |" >> $GITHUB_STEP_SUMMARY
+
+  # ──────────────────────────────────────────────────────
+  # JOB 3: PROMOTE BETWEEN TRACKS (manual only)
+  # Promotes: internal -> alpha -> beta -> production
+  # ──────────────────────────────────────────────────────
+  promote-track:
+    name: Promote Release Between Tracks
+    runs-on: ubuntu-latest
+    if: github.event_name == "workflow_dispatch" && github.event.inputs.track == "production"
+    needs: deploy-to-play-store
+    environment: production
+    steps:
+      - name: Promote from beta to production
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName:                 com.bna.architect.app
+          track:                       production
+          inAppUpdatePriority:         2
+          status:                      inProgress
+          userFraction:                0.1
+
+      - name: Production rollout summary
+        run: |
+          echo "## Production Rollout Initiated" >> $GITHUB_STEP_SUMMARY
+          echo "B.N.A. Studio is rolling out to production at 10% of users." >> $GITHUB_STEP_SUMMARY
+          echo "Increase rollout % manually in Google Play Console." >> $GITHUB_STEP_SUMMARY

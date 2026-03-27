@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">B.N.A. Studio</string>
+    <string name="title_activity_main">B.N.A. Architect</string>
+    <string name="package_name">com.bna.architect.app</string>
+    <string name="custom_url_scheme">bna</string>
+
+    <!-- Permission rationale strings shown to users -->
+    <string name="permission_microphone_rationale">
+        B.N.A. Studio needs microphone access for the Sub-Zero Bass engine and Ghost Buffer shadow recording.
+    </string>
+    <string name="permission_nfc_rationale">
+        NFC is required for the Kinetic Gear Sleeve-to-Studio handshake and Neural Trigger patch.
+    </string>
+    <string name="permission_bluetooth_rationale">
+        Bluetooth is required to connect the Symbiote Suit bio-sensors for heart rate tracking.
+    </string>
+    <string name="permission_storage_rationale">
+        Storage access is needed to save your Alpha Wave recordings and Production Pack exports.
+    </string>
+    <string name="permission_camera_rationale">
+        Camera access allows scanning of Founder Blueprint QR codes.
+    </string>
+</resources>

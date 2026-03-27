@@ -1,0 +1,184 @@
+/**
+ * ============================================================
+ * B.N.A. ARCHITECT STUDIO — app/build.gradle
+ * App-Level Gradle Config v1.9 [SYMBIOSIS]
+ * ============================================================
+ */
+
+apply plugin: 'com.android.application'
+
+android {
+
+    // ── SDK Versions ─────────────────────────────────────
+    namespace         'com.bna.architect.app'
+    compileSdk        34                // Android 14
+
+    defaultConfig {
+        applicationId  'com.bna.architect.app'
+        minSdk         26               // Android 8.0 Oreo (AudioRecord foreground service)
+        targetSdk      34               // Android 14
+        versionCode    9                // Matches v1.9 Symbiosis
+        versionName    '1.9.0'
+
+        // App label & scheme (matches strings.xml / capacitor.config.json)
+        manifestPlaceholders = [
+            appName          : 'B.N.A. Studio',
+            customUrlScheme  : 'bna'
+        ]
+
+        // MultiDex: required for TensorFlow.js bridge + Capacitor
+        multiDexEnabled true
+
+        // Proguard/R8 keep rules file
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+    }
+
+    // ── Build Types ──────────────────────────────────────
+    buildTypes {
+
+        debug {
+            // Debug APK: unsigned, no minification
+            applicationIdSuffix '.debug'
+            versionNameSuffix   '-DEBUG'
+            minifyEnabled       false
+            debuggable          true
+
+            // Allow cleartext for local backend (http://localhost:8080)
+            manifestPlaceholders += [usesCleartextTraffic: 'true']
+        }
+
+        release {
+            // Release APK / AAB for Play Store
+            minifyEnabled   true
+            shrinkResources true
+            debuggable      false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                          'proguard-rules.pro'
+
+            manifestPlaceholders += [usesCleartextTraffic: 'false']
+
+            // Sign with your keystore (fill in your keystore details)
+            // signingConfig signingConfigs.release
+        }
+    }
+
+    // ── Java Compatibility ───────────────────────────────
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // ── Packaging ────────────────────────────────────────
+    packaging {
+        resources {
+            // Avoid conflicts from multiple library META-INF files
+            excludes += [
+                'META-INF/LICENSE',
+                'META-INF/LICENSE.txt',
+                'META-INF/NOTICE',
+                'META-INF/NOTICE.txt',
+                'META-INF/*.kotlin_module'
+            ]
+        }
+    }
+
+    // ── Build Features ───────────────────────────────────
+    buildFeatures {
+        viewBinding  true
+        buildConfig  true
+    }
+
+    // ── Lint Options ─────────────────────────────────────
+    lint {
+        abortOnError    false
+        checkReleaseBuilds false
+    }
+
+    // ── ABI Splits (optional: reduces APK size per device) ─
+    // Uncomment to generate per-architecture APKs:
+    // splits {
+    //     abi {
+    //         enable true
+    //         reset()
+    //         include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+    //         universalApk true
+    //     }
+    // }
+}
+
+// ── Signing Config (fill in for release builds) ───────────
+// android {
+//     signingConfigs {
+//         release {
+//             storeFile     file(System.getenv('BNA_KEYSTORE_PATH') ?: 'bna_release.jks')
+//             storePassword System.getenv('BNA_KEYSTORE_PASS') ?: ''
+//             keyAlias      System.getenv('BNA_KEY_ALIAS')     ?: 'bna_architect'
+//             keyPassword   System.getenv('BNA_KEY_PASS')      ?: ''
+//         }
+//     }
+// }
+
+dependencies {
+
+    // ── Capacitor Core Bridge ────────────────────────────
+    // The WebView-to-Android bridge
+    implementation 'com.capacitorjs:core:5.7.0'
+
+    // ── AndroidX Core ────────────────────────────────────
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.activity:activity:1.8.2'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.lifecycle:lifecycle-runtime:2.7.0'
+    implementation 'androidx.lifecycle:lifecycle-service:2.7.0'
+
+    // ── MultiDex (required for large dependency graph) ───
+    implementation 'androidx.multidex:multidex:2.0.1'
+
+    // ── Splash Screen ─────────────────────────────────────
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+
+    // ── Notification / Foreground Service ────────────────
+    implementation 'androidx.core:core:1.12.0'          // NotificationCompat
+
+    // ── NFC ───────────────────────────────────────────────
+    // NFC is part of the Android SDK — no extra dependency needed.
+    // android.nfc.* is available on all minSdk 26+ devices.
+
+    // ── Bluetooth LE (Symbiote Suit Heart Rate) ──────────
+    // android.bluetooth.* is part of Android SDK.
+    // Optional: Nordic BLE library for simplified GATT handling
+    implementation 'no.nordicsemi.android:ble:2.7.2'
+    implementation 'no.nordicsemi.android:ble-common:2.7.2'
+
+    // ── Audio (Ghost Buffer / DSP) ────────────────────────
+    // AudioRecord is part of Android SDK (android.media.*)
+    // Optional: Oboe for low-latency audio I/O
+    implementation 'com.google.oboe:oboe:1.8.0'
+
+    // ── File Provider (Alpha Wave sharing) ───────────────
+    implementation 'androidx.core:core:1.12.0'          // FileProvider is in core
+
+    // ── JSON (ledger.json parsing in backend calls) ──────
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    // ── HTTP Client (Alpha Wave upload to backend) ───────
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+
+    // ── WebSocket (real-time Review Room dashboard) ──────
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'  // includes WS support
+
+    // ── Material Design (optional UI components) ─────────
+    implementation 'com.google.android.material:material:1.11.0'
+
+    // ── WorkManager (scheduled Alpha Wave sync) ──────────
+    implementation 'androidx.work:work-runtime:2.9.0'
+
+    // ═══════════════════════════════════════════════════════
+    // TEST DEPENDENCIES
+    // ═══════════════════════════════════════════════════════
+    testImplementation         'junit:junit:4.13.2'
+    androidTestImplementation  'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation  'androidx.test.espresso:espresso-core:3.5.1'
+}

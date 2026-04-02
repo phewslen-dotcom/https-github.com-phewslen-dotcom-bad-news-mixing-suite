@@ -1,0 +1,39 @@
+{
+  "name": "bna_mixing_suite",
+  "merge_mode": "claude-enhanced",
+  "sources": [
+    {
+      "type": "local",
+      "path": ".",
+      "include": [
+        "*.md",
+        "*.js",
+        "*.html",
+        "*.json",
+        "*.css",
+        "*.java",
+        "*.kt",
+        "*.gradle",
+        "*.yml",
+        "*.xml"
+      ],
+      "exclude": [
+        "node_modules/**",
+        ".gradle/**",
+        ".git/**"
+      ]
+    }
+  ],
+  "output": {
+    "target": "claude",
+    "skill_file": "SKILL.md",
+    "references_dir": "knowledge/references",
+    "enhance_workflow": "architecture-comprehensive"
+  },
+  "metadata": {
+    "project": "B.N.A. Architect Studio",
+    "version": "1.9-symbiosis",
+    "description": "Hybrid streetwear + audio production engine — NFC/bio-sensor apparel bridged to Web Audio DSP via Android/Capacitor",
+    "tags": ["audio-dsp", "web-audio", "android", "capacitor", "rag", "bio-sensor", "nfc"]
+  }
+}

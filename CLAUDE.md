@@ -47,3 +47,10 @@
 ## Core Principles
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.
 - **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
+
+## Knowledge Base (Skill Seekers)
+- Project knowledge lives in `SKILL.md` — read it for architecture, module roles, boot order, and RAG query patterns
+- Ingest config: `skill-seekers.config.json` (targets all source files, Claude-enhanced output)
+- To rebuild knowledge base: `bash setup_skill_seekers.sh`
+- MCP server: `python -m skill_seekers.mcp.server_fastmcp` (stdio mode for Claude Code)
+- Before answering deep architecture questions, check `SKILL.md` first
